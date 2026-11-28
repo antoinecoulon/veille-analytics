@@ -122,7 +122,7 @@ Mécanique — démarche distribuée classique de recherche d'associations :
 4. `groupBy(tag_a, tag_b).count()` → `support`, filtré au seuil minimal (`SUPPORT_MIN = 5`), top
    50 (`TOP_N`).
 
-Le seuil de support 5 est justifié dans le code : 1 187 tags distincts sur 529 articles donnent
+Le seuil de support 5 est justifié dans le code : 1 261 tags distincts sur 568 articles donnent
 une distribution très éparse (la plupart des paires n'apparaissent qu'une fois) ; un seuil de 5
 isole les associations réellement structurantes.
 
@@ -155,28 +155,28 @@ Spark écrit toujours un **répertoire** contenant un fichier par partition
 écriture, produisant un répertoire avec un unique part-file, qu'on déplace ensuite vers le nom de
 fichier final attendu (`spark/out/<nom>.csv`), avant de nettoyer le répertoire temporaire.
 
-Acceptable ici vu le volume (529 lignes au total), **mais c'est un anti-pattern à grande échelle** :
+Acceptable ici vu le volume (568 articles), **mais c'est un anti-pattern à grande échelle** :
 `coalesce(1)` supprime le parallélisme d'écriture et risque de saturer la mémoire d'un seul
 exécuteur si les données sont volumineuses. À ne pas reproduire tel quel sur un vrai jeu de
 données distribué — préférer un répertoire multi-part-files, ou une compaction a posteriori hors
 du chemin critique.
 
-## Aperçu des résultats (run du 2026-07-18, 529 articles)
+## Aperçu des résultats (run du 2026-07-24, 568 articles)
 
 ### `freq_themes.csv` (17 lignes)
 
-Mistral : Développement 222, Architecture 222, DevOps/Infrastructure 211, IA/ML 192, Sécurité 156,
-Pratiques/Qualité 152, Productivité/Outils 93 — plus 3 labels `hors_referentiel=true` (1 occurrence
-chacun) : « Produktivité/Outils » (faute de frappe), « IoT », « Infrastructure ».
+Mistral : Architecture 243, Développement 234, DevOps/Infrastructure 221, IA/ML 206,
+Pratiques/Qualité 169, Sécurité 164, Productivité/Outils 100 — plus 3 labels `hors_referentiel=true`
+(1 occurrence chacun) : « Produktivité/Outils » (faute de frappe), « IoT », « Infrastructure ».
 
 ```
 theme,source_annotation,count,hors_referentiel
-Développement,ml,352,false
-Développement,mistral,222,false
-Architecture,mistral,222,false
-DevOps/Infrastructure,mistral,211,false
-Sécurité,ml,203,false
-IA/ML,mistral,192,false
+Développement,ml,380,false
+Architecture,mistral,243,false
+Développement,mistral,234,false
+Sécurité,ml,223,false
+DevOps/Infrastructure,mistral,221,false
+IA/ML,mistral,206,false
 ...
 Infrastructure,mistral,1,true
 Produktivité/Outils,mistral,1,true
@@ -189,10 +189,10 @@ SQL) — les 3 labels parasites sont exactement ceux détectés par la whitelist
 via le drapeau `hors_referentiel`, ce qui valide le filtrage des deux côtés (batch Spark et
 endpoint Worker).
 
-### `cooccurrences_tags.csv` (30 paires, support ≥ 5)
+### `cooccurrences_tags.csv` (32 paires, support ≥ 5)
 
 Top : DevOps↔Kubernetes 16, IA↔bonnes pratiques 14, DevOps↔architecture 12, IA↔architecture 10,
-IA↔développement 10, sécurité↔vulnérabilités 10, AWS↔architecture 9.
+IA↔développement 10, sécurité↔vulnérabilités 10, AWS↔architecture 9, GitHub↔IA 9.
 
 ```
 tag_a,tag_b,support
@@ -216,7 +216,7 @@ source.
 ### `tendances_hebdo.csv` (44 semaines, 2025-08 → 2026-07)
 
 Moyenne glissante 4 semaines autour de ~30 articles/semaine sur la période récente (dernière
-semaine du run, partielle : 11 articles).
+semaine du run : 50 articles).
 
 ```
 semaine,nb_articles,moyenne_glissante_4s
@@ -227,7 +227,7 @@ semaine,nb_articles,moyenne_glissante_4s
 2026-06-25,28,24.0
 2026-07-02,39,30.75
 2026-07-09,41,29.5
-2026-07-16,11,29.75
+2026-07-16,50,39.5
 ```
 
 ## Voir l'UI Spark
